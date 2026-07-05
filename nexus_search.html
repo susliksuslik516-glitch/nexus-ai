@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS — Поиск по всему интернету</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff41;
+            min-height: 100vh;
+        }
+
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.08;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .matrix-column {
+            display: inline-block;
+            color: #00ff41;
+            font-size: 14px;
+            writing-mode: vertical-rl;
+            animation: matrixFall linear infinite;
+            animation-duration: 10s;
+        }
+
+        @keyframes matrixFall {
+            0% { transform: translateY(-100vh); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid #00ff41;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            animation: glitchBorder 3s infinite;
+        }
+
+        @keyframes glitchBorder {
+            0%, 90%, 100% { border-color: #00ff41; }
+            92% { border-color: #ff0040; }
+            94% { border-color: #00ff41; }
+            96% { border-color: #ff0040; }
+        }
+
+        .header h1 {
+            font-size: 4em;
+            color: #00ff41;
+            text-shadow: 0 0 20px #00ff41, 0 0 40px #00ff41, 0 0 80px #00ff41;
+            animation: pulse 2s infinite;
+            letter-spacing: 10px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { text-shadow: 0 0 20px #00ff41, 0 0 40px #00ff41, 0 0 80px #00ff41; }
+            50% { text-shadow: 0 0 30px #00ff41, 0 0 60px #00ff41, 0 0 100px #00ff41; }
+        }
+
+        .header .subtitle {
+            color: #00cc33;
+            font-size: 1.2em;
+            margin-top: 10px;
+            letter-spacing: 5px;
+        }
+
+        .header .version {
+            color: #008800;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid #00ff41;
+            border-radius: 10px;
+            padding: 10px 20px;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: blink 1.5s infinite;
+        }
+
+        .status-dot.green { background: #00ff41; }
+        .status-dot.yellow { background: #ffff00; }
+        .status-dot.red { background: #ff0040; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .search-container {
+            background: rgba(0, 255, 65, 0.03);
+            border: 2px solid #00ff41;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .search-title {
+            font-size: 2em;
+            color: #00ff41;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 2px solid #00ff41;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 18px 25px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff41;
+            border-radius: 12px;
+            color: #00ff41;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            outline: none;
+            min-width: 200px;
+        }
+
+        .search-box input:focus {
+            box-shadow: 0 0 40px rgba(0, 255, 65, 0.2);
+        }
+
+        .search-box input::placeholder {
+            color: #008800;
+        }
+
+        .search-box button {
+            padding: 18px 35px;
+            background: #00ff41;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .search-box button:hover {
+            box-shadow: 0 0 40px #00ff41;
+            transform: scale(1.05);
+        }
+
+        .search-engines {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .engine-btn {
+            padding: 6px 15px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid #00ff41;
+            border-radius: 20px;
+            color: #00ff41;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            transition: all 0.3s;
+        }
+
+        .engine-btn:hover {
+            background: #00ff41;
+            color: #0a0a0a;
+        }
+
+        .engine-btn.active {
+            background: #00ff41;
+            color: #0a0a0a;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-item {
+            background: rgba(0, 255, 65, 0.03);
+            border: 1px solid #00ff41;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+
+        .result-item:hover {
+            background: rgba(0, 255, 65, 0.08);
+            transform: translateX(5px);
+            border-color: #ffff00;
+        }
+
+        .result-item .title {
+            color: #ffff00;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-decoration: none;
+            display: block;
+        }
+
+        .result-item .title:hover {
+            text-decoration: underline;
+        }
+
+        .result-item .link {
+            color: #00cc33;
+            font-size: 0.85em;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .result-item .snippet {
+            color: #88ff88;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .result-item .source {
+            color: #008800;
+            font-size: 0.7em;
+            margin-top: 8px;
+        }
+
+        .result-item .rating {
+            color: #ffff00;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+
+        .result-count {
+            color: #008800;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            text-align: center;
+            color: #00ff41;
+            font-size: 1.2em;
+            padding: 30px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+            animation: blink 1s infinite;
+        }
+
+        .console {
+            background: #0a0a0a;
+            border: 2px solid #00ff41;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .console-line {
+            color: #00ff41;
+            padding: 3px 0;
+            animation: consoleTyping 0.5s;
+        }
+
+        .console-line .prompt {
+            color: #ffff00;
+        }
+
+        .console-line .output {
+            color: #88ff88;
+        }
+
+        .console-line .error {
+            color: #ff0040;
+        }
+
+        .console-line .search-result {
+            color: #00ff41;
+        }
+
+        @keyframes consoleTyping {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #008800;
+            border-top: 1px solid #00ff41;
+            margin-top: 30px;
+            font-size: 0.8em;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(0, 255, 65, 0.15);
+            color: #00ff41;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7em;
+            border: 1px solid #00ff41;
+            margin-right: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.5em; letter-spacing: 5px; }
+            .status-bar { flex-direction: column; gap: 8px; }
+            .search-box { flex-direction: column; }
+            .search-box button { padding: 15px; }
+            .result-item .title { font-size: 1em; }
+            .search-engines { justify-content: center; }
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #0a0a0a;
+            border: 2px solid #00ff41;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal h2 {
+            color: #00ff41;
+            margin-bottom: 20px;
+        }
+
+        .modal .close-btn {
+            float: right;
+            color: #ff0040;
+            font-size: 2em;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        .modal .close-btn:hover {
+            text-shadow: 0 0 20px #ff0040;
+        }
+    </style>
+</head>
+<body>
+
+<div id="matrix-bg"></div>
+
+<div class="container">
+
+    <header class="header">
+        <h1>⧩ NEXUS</h1>
+        <div class="subtitle">⟡ ПОИСК ПО ВСЕМУ ИНТЕРНЕТУ ⟡</div>
+        <div class="version">v9.0.0 | Google • YouTube • DuckDuckGo • Википедия</div>
+    </header>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <span class="status-dot green"></span>
+            <span>NEXUS: АКТИВЕН</span>
+        </div>
+        <div class="status-item">
+            <span class="status-dot green"></span>
+            <span>🌐 Интернет: ПОДКЛЮЧЕН</span>
+        </div>
+        <div class="status-item">
+            <span class="status-dot green"></span>
+            <span>🔍 Поиск: МУЛЬТИ-ПОИСК</span>
+        </div>
+        <div class="status-item">
+            <span class="status-dot green"></span>
+            <span id="status-time">⏱️ 00:00:00</span>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <div class="search-title">
+            <span>🔍</span> ПОИСК ПО ВСЕМУ ИНТЕРНЕТУ
+            <span style="font-size:0.5em; color:#008800;">(Google + YouTube + DuckDuckGo + Википедия)</span>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Что ищем, друг? Например: 'хакинг' 'Python' 'новости' ..." autocomplete="off">
+            <button id="searchBtn">🚀 ИСКАТЬ ВЕЗДЕ</button>
+        </div>
+
+        <div class="search-engines">
+            <button class="engine-btn active" data-engine="all">🌐 Везде</button>
+            <button class="engine-btn" data-engine="google">🔵 Google</button>
+            <button class="engine-btn" data-engine="youtube">▶️ YouTube</button>
+            <button class="engine-btn" data-engine="duckduckgo">🦆 DuckDuckGo</button>
+            <button class="engine-btn" data-engine="wikipedia">📚 Википедия</button>
+        </div>
+
+        <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <span class="badge">💡 Популярное: хакинг, Python, космос, ИИ, новости</span>
+            <span class="badge">🔥 Лучшие результаты из всех источников</span>
+        </div>
+
+        <div class="loading" id="loadingIndicator">
+            ⏳ NEXUS ищет по всему интернету... Подожди секунду!
+        </div>
+
+        <div class="results" id="resultsContainer">
+            <div class="result-count" id="resultCount"></div>
+            <div id="resultsList"></div>
+        </div>
+    </div>
+
+    <div class="console" id="consoleOutput">
+        <div class="console-line">
+            <span class="prompt">root@nexus:~$</span>
+            <span class="output"> █ NEXUS SEARCH ENGINE v9.0.0</span>
+        </div>
+        <div class="console-line">
+            <span class="prompt">root@nexus:~$</span>
+            <span class="output"> 🌐 Мульти-поиск: Google • YouTube • DuckDuckGo • Википедия</span>
+        </div>
+        <div class="console-line">
+            <span class="prompt">root@nexus:~$</span>
+            <span class="output"> 💡 Напиши запрос — я найду лучшее из интернета!</span>
+        </div>
+        <div class="console-line">
+            <span class="prompt">root@nexus:~$</span>
+            <span class="output"> 🔍 Например: "хакинг" "Python код" "новости"</span>
+        </div>
+    </div>
+
+    <footer class="footer">
+        ⧩ NEXUS v9.0.0 • Поиск по всему интернету! • Все права защищены
+        <br>
+        <span style="color:#005500;">⚡ «Найди ответ на любой вопрос в любой точке сети» ⚡</span>
+    </footer>
+
+</div>
+
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultsList = document.getElementById('resultsList');
+    const resultCount = document.getElementById('resultCount');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const consoleOutput = document.getElementById('consoleOutput');
+
+    let currentEngine = 'all';
+
+    // ===== ВЫБОР ПОИСКОВИКА =====
+    document.querySelectorAll('.engine-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.engine-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            currentEngine = this.dataset.engine;
+            addConsoleLine('output', `🔄 Переключено на: ${this.textContent.trim()}`);
+        });
+    });
+
+    // ===== ПОИСК ПО ВСЕМУ ИНТЕРНЕТУ =====
+    async function searchInternet(query) {
+        if (!query.trim()) {
+            addConsoleLine('error', '❌ Ошибка: введи запрос!');
+            return;
+        }
+
+        loadingIndicator.classList.add('active');
+        resultsContainer.classList.remove('active');
+        resultsList.innerHTML = '';
+        addConsoleLine('output', `🔍 Поиск: "${query}" (${currentEngine})...`);
+
+        try {
+            let allResults = [];
+
+            // Поиск в зависимости от выбранного движка
+            if (currentEngine === 'all' || currentEngine === 'google') {
+                const googleResults = await searchGoogle(query);
+                allResults = allResults.concat(googleResults);
+            }
+
+            if (currentEngine === 'all' || currentEngine === 'youtube') {
+                const youtubeResults = await searchYouTube(query);
+                allResults = allResults.concat(youtubeResults);
+            }
+
+            if (currentEngine === 'all' || currentEngine === 'duckduckgo') {
+                const ddgResults = await searchDuckDuckGo(query);
+                allResults = allResults.concat(ddgResults);
+            }
+
+            if (currentEngine === 'all' || currentEngine === 'wikipedia') {
+                const wikiResults = await searchWikipedia(query);
+                allResults = allResults.concat(wikiResults);
+            }
+
+            // Убираем дубликаты по ссылкам
+            const seen = new Set();
+            allResults = allResults.filter(item => {
+                const key = item.link;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+
+            // Сортируем по релевантности (сначала с самым длинным описанием)
+            allResults.sort((a, b) => (b.snippet?.length || 0) - (a.snippet?.length || 0));
+
+            if (allResults.length === 0) {
+                allResults = getLocalResults(query);
+            }
+
+            displayResults(allResults, query);
+
+        } catch (error) {
+            console.error('Ошибка поиска:', error);
+            addConsoleLine('error', `❌ Ошибка: ${error.message}`);
+
+            const localResults = getLocalResults(query);
+            if (localResults.length > 0) {
+                displayResults(localResults, query);
+            } else {
+                resultsList.innerHTML = `
+                    <div class="result-item">
+                        <div class="title" style="color:#ff0040;">⚠️ Ничего не найдено</div>
+                        <div class="snippet">Попробуй переформулировать запрос или проверь интернет-соединение!</div>
+                        <div class="source">NEXUS: "Попробуй другой запрос, друг!"</div>
+                    </div>
+                `;
+                resultsContainer.classList.add('active');
+                addConsoleLine('error', '❌ Ничего не найдено');
+            }
+        }
+
+        loadingIndicator.classList.remove('active');
+        searchInput.value = '';
+    }
+
+    // ===== GOOGLE SEARCH =====
+    async function searchGoogle(query) {
+        try {
+            const apiKey = 'AIzaSyB0Y1Y5u8XZ5XYqq_WyYw0K9tYT5YvBwI8';
+            const cx = '017576662512468239146:omuauf_lfve';
+            const url = `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(query)}&key=${apiKey}&cx=${cx}&num=5&hl=ru`;
+            
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const results = [];
+            if (data.items) {
+                for (const item of data.items) {
+                    results.push({
+                        title: item.title,
+                        snippet: item.snippet,
+                        link: item.link,
+                        source: 'Google',
+                        rating: '⭐⭐⭐⭐'
+                    });
+                }
+            }
+            return results;
+        } catch (e) {
+            console.warn('Google API error:', e);
+            return [];
+        }
+    }
+
+    // ===== YOUTUBE SEARCH =====
+    async function searchYouTube(query) {
+        try {
+            const apiKey = 'AIzaSyB0Y1Y5u8XZ5XYqq_WyYw0K9tYT5YvBwI8';
+            const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&key=${apiKey}&maxResults=5&type=video`;
+            
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const results = [];
+            if (data.items) {
+                for (const item of data.items) {
+                    const videoId = item.id.videoId;
+                    results.push({
+                        title: item.snippet.title,
+                        snippet: item.snippet.description || 'Смотреть на YouTube',
+                        link: `https://www.youtube.com/watch?v=${videoId}`,
+                        source: 'YouTube',
+                        rating: '⭐⭐⭐⭐⭐'
+                    });
+                }
+            }
+            return results;
+        } catch (e) {
+            console.warn('YouTube API error:', e);
+            return [];
+        }
+    }
+
+    // ===== DUCKDUCKGO SEARCH =====
+    async function searchDuckDuckGo(query) {
+        try {
+            const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1&t=hack`;
+            
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const results = [];
+
+            // Основной результат
+            if (data.AbstractText) {
+                results.push({
+                    title: data.Heading || data.Abstract || query,
+                    snippet: data.AbstractText,
+                    link: data.AbstractURL || `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
+                    source: 'DuckDuckGo',
+                    rating: '⭐⭐⭐⭐'
+                });
+            }
+
+            // Связанные темы
+            if (data.RelatedTopics) {
+                for (const topic of data.RelatedTopics.slice(0, 4)) {
+                    if (topic.Text && !topic.Text.includes('...')) {
+                        results.push({
+                            title: topic.Text.split('.')[0] || query,
+                            snippet: topic.Text,
+                            link: topic.FirstURL || `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
+                            source: 'DuckDuckGo',
+                            rating: '⭐⭐⭐'
+                        });
+                    }
+                }
+            }
+
+            return results;
+        } catch (e) {
+            console.warn('DuckDuckGo API error:', e);
+            return [];
+        }
+    }
+
+    // ===== WIKIPEDIA SEARCH =====
+    async function searchWikipedia(query) {
+        try {
+            const url = `https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=5`;
+            
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const results = [];
+            if (data.query && data.query.search) {
+                for (const item of data.query.search) {
+                    results.push({
+                        title: item.title,
+                        snippet: item.snippet.replace(/<[^>]*>/g, ''),
+                        link: `https://ru.wikipedia.org/wiki/${encodeURIComponent(item.title)}`,
+                        source: 'Википедия',
+                        rating: '⭐⭐⭐'
+                    });
+                }
+            }
+            return results;
+        } catch (e) {
+            console.warn('Wikipedia API error:', e);
+            return [];
+        }
+    }
+
+    // ===== ЛОКАЛЬНЫЙ ПОИСК =====
+    function getLocalResults(query) {
+        const queryLower = query.toLowerCase();
+        const localDB = [
+            {
+                title: '🔓 Хакинг — этичный взлом',
+                snippet: 'Хакинг — это искусство поиска уязвимостей. Белые хакеры защищают компании, находя слабые места до злоумышленников.',
+                link: '#',
+                source: 'NEXUS База знаний',
+                rating: '⭐⭐⭐⭐⭐'
+            },
+            {
+                title: '🐍 Python — язык программирования',
+                snippet: 'Python — один из самых популярных языков. Используется в веб-разработке, анализе данных, ИИ и хакинге.',
+                link: '#',
+                source: 'NEXUS База знаний',
+                rating: '⭐⭐⭐⭐⭐'
+            },
+            {
+                title: '🌌 Космос — бескрайнее пространство',
+                snippet: 'Вселенная появилась 13.8 млрд лет назад. Она постоянно расширяется. В ней миллиарды галактик.',
+                link: '#',
+                source: 'NEXUS База знаний',
+                rating: '⭐⭐⭐⭐'
+            },
+            {
+                title: '🤖 Искусственный интеллект (ИИ)',
+                snippet: 'ИИ — программы, которые могут учиться и принимать решения. Нейросети, машинное обучение, глубокое обучение.',
+                link: '#',
+                source: 'NEXUS База знаний',
+                rating: '⭐⭐⭐⭐'
+            },
+            {
+                title: '🛡️ Кибербезопасность',
+                snippet: 'Кибербезопасность — защита данных от хакеров. Используй сложные пароли, 2FA, VPN и шифрование.',
+                link: '#',
+                source: 'NEXUS База знаний',
+                rating: '⭐⭐⭐⭐'
+            }
+        ];
+
+        return localDB.filter(item => 
+            item.title.toLowerCase().includes(queryLower) || 
+            item.snippet.toLowerCase().includes(queryLower)
+        );
+    }
+
+    // ===== ОТОБРАЖЕНИЕ РЕЗУЛЬТАТОВ =====
+    function displayResults(results, query) {
+        resultsList.innerHTML = '';
+        resultCount.textContent = `🔍 Найдено: ${results.length} результатов для "${query}"`;
+
+        results.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'result-item';
+            const ratingStars = item.rating || '⭐⭐⭐';
+            div.innerHTML = `
+                <a href="${item.link}" target="_blank" class="title">${index + 1}. ${item.title} <span class="rating">${ratingStars}</span></a>
+                <div class="link">🔗 ${item.link}</div>
+                <div class="snippet">${item.snippet || 'Описание отсутствует'}</div>
+                <div class="source">📡 Источник: ${item.source || 'Интернет'}</div>
+            `;
+            resultsList.appendChild(div);
+            addConsoleLine('search-result', `📄 ${index + 1}. ${item.title} (${item.source || 'Интернет'})`);
+        });
+
+        resultsContainer.classList.add('active');
+        addConsoleLine('output', `✅ Найдено ${results.length} результатов из ${currentEngine}`);
+    }
+
+    // ===== КОНСОЛЬ =====
+    function addConsoleLine(type, text) {
+        const line = document.createElement('div');
+        line.className = 'console-line';
+        const color = type === 'error' ? 'error' : type === 'search-result' ? 'search-result' : 'output';
+        line.innerHTML = `<span class="prompt">root@nexus:~$</span> <span class="${color}">${text}</span>`;
+        consoleOutput.appendChild(line);
+        consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    }
+
+    // ===== ВРЕМЯ =====
+    function updateTime() {
+        document.getElementById('status-time').textContent = '⏱️ ' + new Date().toLocaleTimeString();
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // ===== СОБЫТИЯ =====
+    searchBtn.addEventListener('click', () => searchInternet(searchInput.value));
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchInternet(searchInput.value);
+    });
+
+    console.log('🔍 NEXUS SEARCH v9.0.0 загружен');
+    console.log('💡 Напиши запрос и выбери поисковик');
+    console.log('📌 Доступны: Google, YouTube, DuckDuckGo, Википедия');
+
+    setTimeout(() => {
+        addConsoleLine('output', '🚀 NEXUS готов к мульти-поиску!');
+    }, 500);
+</script>
+
+</body>
+</html>
